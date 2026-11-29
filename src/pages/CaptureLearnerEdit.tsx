@@ -9,7 +9,8 @@ import {
   saveLearnerEdit,
   type GuardianEdit,
 } from "@/services/LearnerEditService";
-import { queueRemoval } from "@/services/LearnerRemoveService";
+import { removeNow } from "@/services/LearnerRemoveService";
+import { ActionDialog } from "@/components/ActionDialog";
 import type { StudentRow, StudentStatus } from "@/types/database";
 
 const RELATIONSHIPS = ["Mother", "Father", "Guardian", "Grandparent", "Sibling", "Other"];
@@ -206,20 +207,30 @@ export function CaptureLearnerEdit() {
     }
   }
 
-  async function handleRemove(mode: "archive" | "delete") {
-    if (!student) return;
-    const name = `${student.first_name} ${student.last_name}`.trim();
-    if (mode === "archive") {
-      if (!window.confirm(`Archive ${name}?\n\nThe learner will be hidden from your class lists. Their records are kept, and the school admin can bring them back.`)) return;
-      const reason = window.prompt("Reason (for example: moved to another school, stopped attending):", "") ?? null;
-      await queueRemoval(student, "archive", reason);
-    } else {
-      if (!window.confirm(`PERMANENTLY DELETE ${name}?\n\nAll their marks, attendance, fees and reports will be erased. This cannot be undone.`)) return;
-      const typed = window.prompt('To confirm, type DELETE in capital letters:', "");
-      if (typed?.trim() !== "DELETE") return;
-      await queueRemoval(student, "delete", null);
+  const [removeMode, setRemoveMode] = useState<"archive" | "delete" | null>(null);
+  const [removeReason, setRemoveReason] = useState("");
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  function openRemove(mode: "archive" | "delete") {
+    setRemoveReason("");
+    setRemoveError(null);
+    setRemoveMode(mode);
+  }
+
+  async function confirmRemove() {
+    if (!student || !removeMode) return;
+    setRemoveBusy(true);
+    setRemoveError(null);
+    try {
+      await removeNow(student, removeMode, removeMode === "archive" ? removeReason : null);
+      setRemoveMode(null);
+      navigate("/learners", { replace: true });
+    } catch (err) {
+      setRemoveError(err instanceof Error ? err.message : "Could not remove this learner.");
+    } finally {
+      setRemoveBusy(false);
     }
-    navigate("/learners", { replace: true });
   }
 
   if (loading) return <p className="text-muted">Loading...</p>;
@@ -355,14 +366,45 @@ export function CaptureLearnerEdit() {
             Works offline; sent when you are online.
           </p>
           <div className="d-flex gap-2">
-            <button type="button" className="btn btn-outline-warning flex-fill" onClick={() => void handleRemove("archive")}>
+            <button type="button" className="btn btn-outline-warning flex-fill" onClick={() => openRemove("archive")}>
               Archive
             </button>
-            <button type="button" className="btn btn-outline-danger flex-fill" onClick={() => void handleRemove("delete")}>
+            <button type="button" className="btn btn-outline-danger flex-fill" onClick={() => openRemove("delete")}>
               Delete permanently
             </button>
           </div>
         </div>
+      )}
+
+      {removeMode && (
+        <ActionDialog
+          title={removeMode === "delete" ? "Delete permanently?" : "Archive learner?"}
+          danger={removeMode === "delete"}
+          confirmLabel={removeMode === "delete" ? "Delete for good" : "Archive"}
+          requireText={removeMode === "delete" ? "DELETE" : undefined}
+          busy={removeBusy}
+          error={removeError}
+          onConfirm={() => void confirmRemove()}
+          onCancel={() => setRemoveMode(null)}
+        >
+          {removeMode === "delete" ? (
+            <p className="mb-0">
+              <strong>{`${student.first_name} ${student.last_name}`.trim()}</strong> and all their marks, attendance, fees and reports will be erased. This cannot be undone.
+            </p>
+          ) : (
+            <>
+              <p>
+                <strong>{`${student.first_name} ${student.last_name}`.trim()}</strong> will be hidden from your class lists. Records are kept and the school admin can bring them back.
+              </p>
+              <input
+                className="form-control"
+                placeholder="Reason (e.g. moved to another school)"
+                value={removeReason}
+                onChange={(e) => setRemoveReason(e.target.value)}
+              />
+            </>
+          )}
+        </ActionDialog>
       )}
     </form>
   );

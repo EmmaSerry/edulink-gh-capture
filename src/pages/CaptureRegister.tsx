@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useCaptureAuth } from "@contexts/CaptureAuthContext";
 import { captureDb, type OutboxEntry } from "@/lib/offlineDb";
-import { CaptureService } from "@/services/CaptureService";
+import { CaptureService, DuplicateFoundError } from "@/services/CaptureService";
+import { ActionDialog } from "@/components/ActionDialog";
 import { onSyncChange } from "@/services/SyncEngine";
 import { IconCheckCircle, IconAlertTriangle, IconCloudUp } from "@/components/CaptureIcons";
 import { PhotoPickerField } from "@/components/PhotoPickerField";
@@ -42,6 +43,7 @@ export function CaptureRegister() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [dupLines, setDupLines] = useState<string[] | null>(null);
   const [queuedClientId, setQueuedClientId] = useState<string | null>(null);
   const [queuedName, setQueuedName] = useState<string>("");
   const [queuedEntry, setQueuedEntry] = useState<OutboxEntry | null>(null);
@@ -110,8 +112,12 @@ export function CaptureRegister() {
     [academicYear, term, classId, levelId, firstName, lastName, dateOfBirth, guardianFullName, guardianPhone]
   );
 
-  async function handleSubmit(e: FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    void submit(false);
+  }
+
+  async function submit(confirmedDuplicate: boolean) {
     if (!profile?.school_id || !academicYear || !term) return;
     setSubmitting(true);
     setSubmitError(null);
@@ -130,10 +136,15 @@ export function CaptureRegister() {
         guardianRelationship,
         guardianPhone: guardianPhone.trim(),
         photoDataUrl,
-      });
+      }, { confirmedDuplicate });
+      setDupLines(null);
       setQueuedName(`${firstName.trim()} ${lastName.trim()}`);
       setQueuedClientId(clientId);
     } catch (err) {
+      if (err instanceof DuplicateFoundError) {
+        setDupLines(err.lines);
+        return;
+      }
       setSubmitError(err instanceof Error ? err.message : "Could not queue this registration.");
     } finally {
       setSubmitting(false);
@@ -212,6 +223,30 @@ export function CaptureRegister() {
       </p>
 
       {submitError && <div className="alert alert-danger">{submitError}</div>}
+
+      {dupLines && (
+        <ActionDialog
+          title="This learner may already be registered"
+          confirmLabel="Different learner - add"
+          cancelLabel="Cancel entry"
+          onConfirm={() => {
+            setDupLines(null);
+            void submit(true);
+          }}
+          onCancel={() => setDupLines(null)}
+        >
+          <p>Someone with the same bio data is already on the list:</p>
+          <ul className="ps-3">
+            {dupLines.map((d, i) => (
+              <li key={i}>{d}</li>
+            ))}
+          </ul>
+          <p className="mb-0">
+            Tap <strong>Cancel entry</strong> if this is the same learner. Tap <strong>Different learner - add</strong> only if you are sure
+            this is another child.
+          </p>
+        </ActionDialog>
+      )}
 
       <form onSubmit={handleSubmit} className="actrs-card p-3">
         <h2 className="h6 mb-3">Student photo (optional)</h2>

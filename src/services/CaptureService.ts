@@ -14,6 +14,56 @@ import {
   type RecordPaymentPayload,
 } from "@/lib/offlineDb";
 import { SyncEngine } from "@/services/SyncEngine";
+import { rest } from "@/lib/supabaseClient";
+
+/** Thrown when the learner looks like one already registered. The screen must show the
+ *  lines and let the person abort or confirm; then call registerStudent again with
+ *  { confirmedDuplicate: true }. */
+export class DuplicateFoundError extends Error {
+  lines: string[];
+  constructor(lines: string[]) {
+    super("This learner may already be registered.");
+    this.name = "DuplicateFoundError";
+    this.lines = lines;
+  }
+}
+
+interface ServerDup {
+  full_name: string;
+  date_of_birth: string;
+  status: string;
+  class_name: string | null;
+  scope: string;
+  match_kind: string;
+}
+
+/** Asks the server when online (finds learners not on this phone). Never blocks for long and
+ *  never fails the registration if the check itself cannot run. */
+async function findServerDuplicates(p: RegisterStudentPayload): Promise<string[]> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return [];
+  try {
+    const call = rest.rpc<ServerDup[]>("find_duplicate_learners", {
+      p_school_id: p.schoolId,
+      p_first_name: p.firstName,
+      p_last_name: p.lastName,
+      p_date_of_birth: p.dateOfBirth,
+      p_middle_name: null,
+      p_class_id: p.classId,
+      p_exclude_student_id: null,
+    });
+    const rows = await Promise.race<ServerDup[] | null>([call, new Promise<null>((r) => setTimeout(() => r(null), 7000))]);
+    return (rows ?? [])
+      .filter((d) => d.scope === "class" || d.scope === "school")
+      .map((d) => {
+        const st = d.status && d.status !== "ACTIVE" ? ` (${d.status.toLowerCase().replace("_", " ")})` : "";
+        const kind = d.match_kind === "exact" ? "Same name and date of birth" : d.match_kind === "similar" ? "Very similar name" : "Same name, different date of birth";
+        return `${d.full_name}${st}, born ${d.date_of_birth}${d.class_name ? ", " + d.class_name : ""} - ${kind}`;
+      });
+  } catch {
+    return [];
+  }
+}
+
 
 function newClientId(): string {
   return crypto.randomUUID();
@@ -56,23 +106,22 @@ async function findLocalDuplicates(p: RegisterStudentPayload): Promise<string[]>
   for (const o of pending) {
     if (o.status === "SYNCED" || o.status === "FAILED") continue;
     const q = o.payload as RegisterStudentPayload;
-    if (same(norm(q.firstName), norm(q.lastName)) && q.dateOfBirth === p.dateOfBirth) {
-      lines.push(`${q.firstName} ${q.lastName} - already registered on this phone and waiting to be sent`);
+    if (same(norm(q.firstName), norm(q.lastName))) {
+      lines.push(`${q.firstName} ${q.lastName}, born ${q.dateOfBirth} - already registered on this phone and waiting to be sent`);
     }
   }
   return lines;
 }
 
 export const CaptureService = {
-  async registerStudent(payload: RegisterStudentPayload): Promise<string> {
-    const dups = await findLocalDuplicates(payload);
-    if (
-      dups.length > 0 &&
-      !window.confirm(
-        `This learner may already be registered:\n\n${dups.map((d) => `\u2022 ${d}`).join("\n")}\n\nPress OK to register anyway, or Cancel to go back and check.`
-      )
-    ) {
-      throw new Error("Cancelled - nothing was saved.");
+  async registerStudent(payload: RegisterStudentPayload, opts?: { confirmedDuplicate?: boolean }): Promise<string> {
+    if (!opts?.confirmedDuplicate) {
+      const local = await findLocalDuplicates(payload);
+      const server = await findServerDuplicates(payload);
+      const seen = new Set(local.map((l) => l.toLowerCase().split(" - ")[0].replace(/[^a-z]/g, "")));
+      const extra = server.filter((l) => !seen.has(l.toLowerCase().split(",")[0].replace(/[^a-z]/g, "")));
+      const all = [...local, ...extra];
+      if (all.length > 0) throw new DuplicateFoundError(all);
     }
     const clientId = newClientId();
     await captureDb.outbox.add({

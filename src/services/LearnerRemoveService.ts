@@ -71,6 +71,36 @@ export async function queueRemoval(student: StudentRow, mode: RemoveMode, reason
   void runRemovalSync();
 }
 
+/**
+ * Remove right now when online so a refusal or error is shown at once (instead of
+ * the learner vanishing and quietly coming back). When there is no connection the
+ * request is queued and sent later. Returns "done" or "queued"; throws with the
+ * server's message when it refuses.
+ */
+export async function removeNow(student: StudentRow, mode: RemoveMode, reason: string | null): Promise<"done" | "queued"> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    await queueRemoval(student, mode, reason);
+    return "queued";
+  }
+  try {
+    await rest.rpc<void>("remove_learner", {
+      p_student_id: student.id,
+      p_mode: mode,
+      p_reason: reason?.trim() || null,
+    });
+  } catch (err) {
+    if (err instanceof TypeError) {
+      // network failure (not a server refusal): keep it for later
+      await queueRemoval(student, mode, reason);
+      return "queued";
+    }
+    throw err;
+  }
+  await hideLocally(student.id);
+  notify();
+  return "done";
+}
+
 async function hideLocally(studentId: string): Promise<void> {
   await captureDb.students.delete(studentId);
   await captureDb.enrollments.where("student_id").equals(studentId).delete();
