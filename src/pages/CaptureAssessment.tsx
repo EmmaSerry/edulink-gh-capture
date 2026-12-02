@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { captureDb } from "@/lib/offlineDb";
 import { CaptureService } from "@/services/CaptureService";
+import { ScoreSheetDialog, type SavedMark } from "@/components/ScoreSheetDialog";
 import type {
   TermRow,
   ClassRow,
@@ -11,24 +12,6 @@ import type {
   SkillRating,
   StudentRow,
 } from "@/types/database";
-
-/** Same quick-fill defaults as the cloud app's CloudAssessmentWorkspace
- *  (Gold/Silver/Bronze each suggest a standard comment the first time a
- *  rating is picked) - kept in sync with that copy so a rating entered
- *  offline behaves identically once it syncs. Deliberately doesn't
- *  cover X/O - those aren't proficiency levels, so there's no "how they
- *  did" comment to suggest. */
-const DEFAULT_SKILL_COMMENT: Record<string, string> = {
-  G: "Keep it up",
-  S: "Can do better",
-  B: "More room for improvement",
-};
-
-/** Every phrase this app has ever auto-filled - used to tell "the
- *  teacher typed their own note" apart from "this is still whatever we
- *  last auto-filled" so correcting a rating can safely replace the
- *  comment instead of only filling it in when blank. */
-const KNOWN_DEFAULT_COMMENTS = new Set(Object.values(DEFAULT_SKILL_COMMENT));
 
 function fullNameOf(s: StudentRow): string {
   return [s.first_name, s.middle_name, s.last_name].filter(Boolean).join(" ");
@@ -78,6 +61,20 @@ export function CaptureAssessment() {
   const [sessionStatus, setSessionStatus] = useState<string | null>(null);
   const [loadingClass, setLoadingClass] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const schoolName = "EduLink GH";
+
+  function applySavedMarks(marks: SavedMark[]) {
+    setScores((prev) => {
+      const next = new Map(prev);
+      for (const m of marks) {
+        const key = `${m.studentId}:${m.subjectId}`;
+        const cur = next.get(key) ?? { sba: null, exam: null };
+        next.set(key, { sba: m.sba ?? cur.sba, exam: m.exam ?? cur.exam });
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -239,16 +236,6 @@ export function CaptureAssessment() {
     const existing = ratings.get(key) ?? { rating: null, comment: null };
     const rating = (raw === "" ? null : raw) as SkillRating | null;
     if (existing.rating === rating) return;
-    // Same fix as the cloud app: apply the quick-fill comment whenever
-    // the comment cell is empty OR still holds a previous auto-fill, so
-    // correcting a mis-picked rating (Gold -> Silver, say) updates the
-    // comment to match instead of leaving the old rating's default
-    // behind. A comment the teacher actually typed themselves is never
-    // touched. X/O have no default of their own, so a leftover default
-    // is cleared rather than left next to "Not assessed"/"Absent".
-    const existingIsBlankOrDefault =
-      !existing.comment || existing.comment.trim() === "" || KNOWN_DEFAULT_COMMENTS.has(existing.comment.trim());
-    const comment = existingIsBlankOrDefault ? DEFAULT_SKILL_COMMENT[rating ?? ""] ?? null : existing.comment;
     setSavingKey(`${key}:rating`);
     void CaptureService.upsertSkillRating({
       studentId,
@@ -256,11 +243,11 @@ export function CaptureAssessment() {
       skillId,
       classId,
       rating,
-      comment,
+      comment: existing.comment,
     }).then(() => {
       setRatings((prev) => {
         const next = new Map(prev);
-        next.set(key, { rating, comment });
+        next.set(key, { ...existing, rating });
         return next;
       });
       setSavingKey(null);
@@ -350,6 +337,30 @@ export function CaptureAssessment() {
           </>
         )}
       </div>
+
+      {classId && isScoredLevel && editable && students.length > 0 && subjects.length > 0 && term && selectedClass && (
+        <button type="button" className="btn btn-success w-100 mb-3" onClick={() => setSheetOpen(true)}>
+          <i className="bi bi-file-earmark-excel me-1" />
+          Excel score sheet (download / upload)
+        </button>
+      )}
+
+      {sheetOpen && term && selectedClass && isScoredLevel && (
+        <ScoreSheetDialog
+          sheet={{
+            school: schoolName,
+            className: selectedClass.name,
+            termName: term.term_name,
+            classId: selectedClass.id,
+            termId: term.id,
+            subjects: subjects.map((x) => ({ id: x.id, name: x.name })),
+            learners: students.map((x) => ({ id: x.id, code: x.student_id, name: fullNameOf(x) })),
+            existing: scores,
+          }}
+          onClose={() => setSheetOpen(false)}
+          onSaved={applySavedMarks}
+        />
+      )}
 
       {classId && !editable && (
         <div className="alert alert-warning py-2 small">
