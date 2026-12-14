@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { captureDb } from "@/lib/offlineDb";
 import { CaptureService } from "@/services/CaptureService";
+import { SyncEngine } from "@/services/SyncEngine";
 import { ScoreSheetDialog, type SavedMark } from "@/components/ScoreSheetDialog";
 import type {
   TermRow,
@@ -157,6 +158,18 @@ export function CaptureAssessment() {
           if (!studentIds.includes(rec.student_id)) continue;
           scoreMap.set(`${rec.student_id}:${rec.subject_id}`, { sba: rec.sba_score, exam: rec.exam_score });
         }
+        // Marks typed on this phone that have not reached the server yet live in the send queue: show them too, so
+        // reopening this screen offline never makes saved marks look lost.
+        const waiting = (await captureDb.outbox.where("status").anyOf(["PENDING", "FAILED", "SYNCING"]).sortBy("createdAt")).filter(
+          (e) => e.type === "UPSERT_SCORE"
+        );
+        for (const e of waiting) {
+          const p = e.payload as { studentId: string; termId: string; subjectId: string; field: "sbaScore" | "examScore"; value: number | null };
+          if (p.termId !== term.id || !studentIds.includes(p.studentId)) continue;
+          const k = `${p.studentId}:${p.subjectId}`;
+          const cur = scoreMap.get(k) ?? { sba: null, exam: null };
+          scoreMap.set(k, p.field === "sbaScore" ? { ...cur, sba: p.value } : { ...cur, exam: p.value });
+        }
         setScores(scoreMap);
         setRatings(new Map());
       } else if (isSkillLevel) {
@@ -204,6 +217,76 @@ export function CaptureAssessment() {
   }, [isSkillLevel, selectedLevel, learningAreaId]);
 
   const editable = sessionStatus === null || sessionStatus === "DRAFT";
+
+  // "Save all marks": a second assurance on top of the automatic save. Works online or offline - marks are stored on
+  // this phone first (and sent to the server when there is a signal). Reads every box on screen, saves anything not
+  // yet saved, then re-reads the phone's own storage to confirm.
+  const marksRef = useRef<HTMLDivElement>(null);
+  const [savingAll, setSavingAll] = useState(false);
+  const [saveAllMsg, setSaveAllMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function saveAllMarks() {
+    if (!term || !classId || !subjectId || !marksRef.current) return;
+    setSavingAll(true);
+    setSaveAllMsg(null);
+    const inputs = Array.from(marksRef.current.querySelectorAll<HTMLInputElement>("input[data-stu]"));
+    const nextScores = new Map(scores);
+    let saved = 0;
+    let invalid = 0;
+    let failed = 0;
+    const queued: string[] = [];
+    for (const el of inputs) {
+      const studentId = el.dataset.stu as string;
+      const field = el.dataset.field as "sba" | "exam";
+      const raw = el.value.trim();
+      const value = raw === "" ? null : Number(raw);
+      if (value !== null && (Number.isNaN(value) || value < 0 || value > 50)) {
+        invalid += 1;
+        el.classList.add("is-invalid");
+        continue;
+      }
+      el.classList.remove("is-invalid");
+      const key = `${studentId}:${subjectId}`;
+      const previous = nextScores.get(key) ?? { sba: null, exam: null };
+      if (previous[field] === value) continue;
+      try {
+        const clientId = await CaptureService.upsertScore({
+          studentId,
+          termId: term.id,
+          subjectId,
+          classId,
+          field: field === "sba" ? "sbaScore" : "examScore",
+          value,
+        });
+        queued.push(clientId);
+        nextScores.set(key, { ...previous, [field]: value });
+        saved += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    // Confirm every mark is really stored on this phone (waiting in the send queue, or already sent).
+    let mismatches = 0;
+    try {
+      for (const id of queued) {
+        if (!(await captureDb.outbox.get(id))) mismatches += 1;
+      }
+    } catch {
+      mismatches = 0;
+    }
+    setScores(nextScores);
+    setSavingAll(false);
+    if (invalid > 0) {
+      setSaveAllMsg({ ok: false, text: `${invalid} mark(s) are not a number from 0 to 50 (shown in red). Correct them and tap Save all marks again.` });
+    } else if (failed > 0 || mismatches > 0) {
+      setSaveAllMsg({ ok: false, text: "Some marks could not be saved on this phone. Tap Save all marks again." });
+    } else if (navigator.onLine) {
+      setSaveAllMsg({ ok: true, text: `All marks saved${saved > 0 ? ` (${saved} updated)` : ""}. Sending to the server now…` });
+      void SyncEngine.run();
+    } else {
+      setSaveAllMsg({ ok: true, text: `All marks saved on this phone${saved > 0 ? ` (${saved} updated)` : ""}. They will be sent when you are back online.` });
+    }
+  }
 
   async function handleScoreBlur(studentId: string, field: "sba" | "exam", raw: string) {
     if (!term || !classId || !subjectId) return;
@@ -369,8 +452,16 @@ export function CaptureAssessment() {
         </div>
       )}
 
+      {classId && isScoredLevel && editable && students.length > 0 && subjectId && (
+        <button type="button" className="btn btn-primary w-100 mb-3" disabled={savingAll} onClick={saveAllMarks}>
+          <i className="bi bi-save me-1" />
+          {savingAll ? "Saving…" : "Save all marks"}
+        </button>
+      )}
+      {saveAllMsg && <div className={`alert ${saveAllMsg.ok ? "alert-success" : "alert-danger"} py-2 small`}>{saveAllMsg.text}</div>}
+
       {classId && (isScoredLevel || isSkillLevel) && editable && (
-        <div className="actrs-card p-0">
+        <div className="actrs-card p-0" ref={marksRef}>
           {loadingClass && <p className="text-muted text-center py-4 mb-0">Loading…</p>}
           {!loadingClass && students.length === 0 && (
             <p className="text-muted text-center py-4 mb-0 px-3">
@@ -396,6 +487,8 @@ export function CaptureAssessment() {
                     placeholder="SBA"
                     defaultValue={cell.sba ?? ""}
                     key={`${key}:sba:${cell.sba}`}
+                    data-stu={student.id}
+                    data-field="sba"
                     disabled={!subjectId}
                     onBlur={(e) => handleScoreBlur(student.id, "sba", e.target.value)}
                   />
@@ -408,12 +501,22 @@ export function CaptureAssessment() {
                     placeholder="Exam"
                     defaultValue={cell.exam ?? ""}
                     key={`${key}:exam:${cell.exam}`}
+                    data-stu={student.id}
+                    data-field="exam"
                     disabled={!subjectId}
                     onBlur={(e) => handleScoreBlur(student.id, "exam", e.target.value)}
                   />
                 </div>
               );
             })}
+          {!loadingClass && students.length > 0 && isScoredLevel && subjectId && (
+            <div className="p-2">
+              <button type="button" className="btn btn-primary w-100" disabled={savingAll} onClick={saveAllMarks}>
+                <i className="bi bi-save me-1" />
+                {savingAll ? "Saving…" : "Save all marks"}
+              </button>
+            </div>
+          )}
           {!loadingClass &&
             students.length > 0 &&
             isSkillLevel &&

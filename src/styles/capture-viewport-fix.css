@@ -1,0 +1,36 @@
+/* Keeps the whole app exactly the size of the visible screen, so the bottom menu can never slide out of view
+   (address bar showing/hiding, on-screen keyboard opening, switching screens). Sizes are set by CaptureLayout.tsx
+   from the phone's real visible height (--cap-vh / --cap-top). */
+html.capture-locked,
+html.capture-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.capture-shell {
+  position: fixed !important;
+  top: var(--cap-top, 0px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: var(--cap-vh, 100dvh) !important;
+  overflow: hidden;
+}
+.capture-shell > main {
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.capture-shell .capture-tabbar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1030;
+  margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+/* With the keyboard up there is little room: hide the status strip and sign-out row, keep the menu. */
+.capture-keyboard-open .capture-hide-on-keyboard {
+  display: none !important;
+}
+.capture-keyboard-open .capture-tabbar {
+  margin-bottom: 6px;
+}
