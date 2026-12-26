@@ -57,6 +57,7 @@ export function CaptureRankings() {
   }, [classId, online]);
 
   const analysis = useMemo(() => (bundle ? analyse(bundle) : null), [bundle]);
+  const subjectList = analysis && analysis.terms.length ? analysis.terms[analysis.terms.length - 1].subjects : [];
   const terms = analysis ? [...analysis.terms].reverse() : [];
   useEffect(() => { if (terms.length && (!open || !terms.some((t) => t.term.id === open))) setOpen(terms[0].term.id); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,12 +74,12 @@ export function CaptureRankings() {
           {classes.length === 0 && <option value="">No class on this phone</option>}
           {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        {analysis && analysis.subjects.length > 0 && (
+        {subjectList.length > 0 && (
           <>
             <label className="form-label small mb-1">Rank by</label>
             <select className="form-select" value={subject} onChange={(e) => setSubject(e.target.value)}>
               <option value="overall">All subjects (overall)</option>
-              {analysis.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {subjectList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </>
         )}
