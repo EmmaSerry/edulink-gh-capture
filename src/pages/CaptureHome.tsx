@@ -141,6 +141,12 @@ export function CaptureHome() {
         <span className="d-block small text-muted">Learners, class statistics and what needs attention</span>
       </Link>
 
+      <Link to="/rankings" className="capture-tile text-decoration-none d-block mb-2">
+        <IconChart size={26} className="mb-2" />
+        <span className="fw-semibold">Class rankings</span>
+        <span className="d-block small text-muted">Overall positions of your learners, term after term</span>
+      </Link>
+
       <div className="row g-2">
         {profile && ATTENDANCE_ROLES.has(profile.role) && (
           <div className="col-12">

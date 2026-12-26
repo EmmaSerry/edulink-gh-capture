@@ -12,6 +12,7 @@ import { CaptureRemarksAttendance } from "@pages/CaptureRemarksAttendance";
 import { CaptureAttendance } from "@pages/CaptureAttendance";
 import { CaptureFees } from "@pages/CaptureFees";
 import { CaptureProgress } from "@pages/CaptureProgress";
+import { CaptureRankings } from "@pages/CaptureRankings";
 import { CaptureDashboard } from "@pages/CaptureDashboard";
 import { CaptureLearners } from "@pages/CaptureLearners";
 import { CaptureLearnerEdit } from "@pages/CaptureLearnerEdit";
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/mock" element={<CaptureMock />} />
             <Route path="/fees" element={<CaptureFees />} />
             <Route path="/progress" element={<CaptureProgress />} />
+            <Route path="/rankings" element={<CaptureRankings />} />
             <Route path="/dashboard" element={<CaptureDashboard />} />
             <Route path="/learners" element={<CaptureLearners />} />
             <Route path="/learners/:id" element={<CaptureLearnerEdit />} />
