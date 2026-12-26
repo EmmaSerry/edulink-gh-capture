@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import "@/styles/capture-viewport-fix.css";
 import { useCaptureAuth } from "@contexts/CaptureAuthContext";
-import { useThemeMode } from "@contexts/ThemeContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useOutboxStatus } from "@/hooks/useOutboxStatus";
 import { SyncEngine } from "@/services/SyncEngine";
@@ -17,8 +17,6 @@ import {
   IconSync,
   IconWifi,
   IconWifiOff,
-  IconSun,
-  IconMoon,
 } from "@/components/CaptureIcons";
 
 // Same role set as CaptureFees.tsx / the cloud app's RequireAdmin
@@ -95,7 +93,6 @@ export function CaptureLayout() {
   const online = useOnlineStatus();
   const { pending, failed, syncing } = useOutboxStatus();
   const { profile, signOut } = useCaptureAuth();
-  const { mode, toggle } = useThemeMode();
   const location = useLocation();
   const keyboardOpen = useStableViewport();
   const navItems = [
@@ -138,13 +135,7 @@ export function CaptureLayout() {
         <button className="btn btn-link btn-sm text-muted text-decoration-none" onClick={signOut}>
           {profile?.full_name ?? "Signed in"} · Sign out
         </button>
-        <button
-          className="btn btn-sm btn-link text-muted p-0"
-          onClick={toggle}
-          title={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
-        >
-          {mode === "light" ? <IconMoon size={18} /> : <IconSun size={18} />}
-        </button>
+        <ThemeToggle />
       </div>
       <nav className="d-flex capture-surface border-top capture-tabbar">
         {navItems.map(({ to, end, label, icon: Icon }) => (

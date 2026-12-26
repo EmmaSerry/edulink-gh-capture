@@ -1,18 +1,21 @@
 /**
  * Light/dark mode - a per-device UI preference stored in localStorage and
  * applied with Bootstrap 5.3's `data-bs-theme` attribute on <html>.
+ * Night (black liquid glass) is the default; day mode stays available.
  *
- * A floating toggle is rendered here so it is available on EVERY screen,
- * including the welcome intro and sign-in. Inside the signed-in app shell the
- * toggle already lives in the footer bar, so the floating one hides itself
- * there (see capture-contrast.css).
+ * A floating switch is shown on screens with no app shell (welcome intro,
+ * sign-in). Inside the signed-in app the switch lives in the footer bar and
+ * the floating one hides itself (see liquid-black.css).
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { IconMoon, IconSun } from "@/components/CaptureIcons";
 import "@/styles/capture-contrast.css";
+import "@/styles/liquid-black.css";
+import { initFx } from "@/lib/fx";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export type ThemeMode = "light" | "dark";
-const STORAGE_KEY = "edulink-gh.theme";
+// v2: everyone starts on the new black look once; their choice is remembered from then on.
+const STORAGE_KEY = "edulink-gh.theme.v2";
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -22,27 +25,23 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>(() => (localStorage.getItem(STORAGE_KEY) as ThemeMode) || "light");
+  const [mode, setMode] = useState<ThemeMode>(() => (localStorage.getItem(STORAGE_KEY) as ThemeMode) || "dark");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", mode);
     localStorage.setItem(STORAGE_KEY, mode);
   }, [mode]);
 
+  useEffect(() => initFx(), []);
+
   const toggle = () => setMode((m) => (m === "light" ? "dark" : "light"));
 
   return (
     <ThemeContext.Provider value={{ mode, toggle }}>
       {children}
-      <button
-        type="button"
-        className="theme-fab"
-        onClick={toggle}
-        aria-label={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
-        title={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
-      >
-        {mode === "light" ? <IconMoon size={22} /> : <IconSun size={22} />}
-      </button>
+      <div className="theme-fab-squash">
+        <ThemeToggle />
+      </div>
     </ThemeContext.Provider>
   );
 }

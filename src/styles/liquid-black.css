@@ -1,0 +1,427 @@
+/**
+ * EduLink GH - black liquid-glass skin.
+ * Loaded AFTER theme.css and light-contrast.css (see ThemeContext.tsx).
+ *  - Night mode (default): pure black page, see-through glass panels,
+ *    glowing animated gradient outlines.
+ *  - Day mode: kept readable (light-contrast.css does the heavy lifting);
+ *    this file only adds the outlines/toggle/search in day-friendly colours.
+ * Effects: toggle squash, magnetic buttons, origin-aware menus, search
+ * expand, velocity tilt (the last three are driven by lib/fx.ts).
+ */
+
+/* One shared spinning angle. Registered so it can animate; inherited so a
+   single animation on <html> turns every outline at once (cheap). */
+@property --fx-a {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+html {
+  animation: fxSpin 9s linear infinite;
+}
+@keyframes fxSpin {
+  to {
+    --fx-a: 360deg;
+  }
+}
+
+/* ================================================================ NIGHT */
+html[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --actrs-text: #f4f6fa;
+  --actrs-text-muted: #a3acba;
+  --bs-body-color: #f4f6fa;
+  --bs-body-bg: #000;
+  --bs-border-color: rgba(255, 255, 255, 0.14);
+  --bs-secondary-color: #a3acba;
+  --actrs-grey-light: #000;
+  --actrs-grey-border: rgba(255, 255, 255, 0.14);
+  --actrs-surface: #0b0b0f; /* stays solid: sticky grid columns need it */
+  --actrs-blue-light: rgba(255, 255, 255, 0.08);
+  --actrs-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
+  --actrs-glass-border: rgba(255, 255, 255, 0.16);
+  --actrs-input-glass: rgba(255, 255, 255, 0.06);
+  --actrs-input-border: rgba(255, 255, 255, 0.2);
+  --actrs-input-highlight: rgba(255, 255, 255, 0.14);
+  --actrs-glow-ring: 0 0 0 1px rgba(34, 211, 238, 0.55), 0 0 18px 2px rgba(139, 92, 246, 0.45),
+    0 0 30px 6px rgba(236, 72, 153, 0.25);
+  --actrs-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+html[data-bs-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 14% 8%, rgba(139, 92, 246, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(34, 211, 238, 0.11), transparent 40%),
+    radial-gradient(circle at 72% 92%, rgba(236, 72, 153, 0.09), transparent 42%),
+    #000;
+}
+
+/* glass: cards, panes, dialogs, menus */
+html[data-bs-theme="dark"] .actrs-card,
+html[data-bs-theme="dark"] .card,
+html[data-bs-theme="dark"] .modal-content,
+html[data-bs-theme="dark"] .dropdown-menu,
+html[data-bs-theme="dark"] .popover,
+html[data-bs-theme="dark"] .toast,
+html[data-bs-theme="dark"] .offcanvas,
+html[data-bs-theme="dark"] .list-group-item,
+html[data-bs-theme="dark"] .bg-white,
+html[data-bs-theme="dark"] .bg-light {
+  background: var(--actrs-glass) !important;
+  color: var(--actrs-text);
+  border-color: var(--actrs-glass-border);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--actrs-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+html[data-bs-theme="dark"] .modal-content,
+html[data-bs-theme="dark"] .dropdown-menu,
+html[data-bs-theme="dark"] .popover {
+  background: linear-gradient(135deg, rgba(30, 30, 38, 0.92), rgba(12, 12, 16, 0.92)) !important;
+}
+html[data-bs-theme="dark"] .modal-backdrop {
+  --bs-backdrop-bg: #000;
+  --bs-backdrop-opacity: 0.7;
+}
+html[data-bs-theme="dark"] .actrs-surface {
+  background: linear-gradient(135deg, rgba(30, 30, 38, 0.9), rgba(12, 12, 16, 0.9)) !important;
+}
+html[data-bs-theme="dark"] .dropdown-item {
+  color: var(--actrs-text);
+  border-radius: 0.5rem;
+}
+html[data-bs-theme="dark"] .dropdown-item:hover,
+html[data-bs-theme="dark"] .dropdown-item:focus,
+html[data-bs-theme="dark"] .dropdown-item.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* tables sit on the glass instead of painting black blocks */
+html[data-bs-theme="dark"] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--actrs-text);
+  --bs-table-border-color: rgba(255, 255, 255, 0.1);
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.06);
+  --bs-table-hover-color: #fff;
+}
+html[data-bs-theme="dark"] .actrs-grid-scroll thead th,
+html[data-bs-theme="dark"] .actrs-grid-scroll thead .actrs-grid-frozen-col {
+  background: #17171f;
+  color: #fff;
+}
+html[data-bs-theme="dark"] .actrs-grid-frozen-col {
+  background: var(--actrs-surface);
+}
+
+/* form fields: little panes of glass */
+html[data-bs-theme="dark"] .form-control,
+html[data-bs-theme="dark"] .form-select {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--actrs-text);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+html[data-bs-theme="dark"] .form-control:focus,
+html[data-bs-theme="dark"] .form-select:focus {
+  border-color: rgba(34, 211, 238, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--actrs-glow-ring);
+  animation: fxFocusGlow 4s linear infinite;
+}
+@keyframes fxFocusGlow {
+  0%, 100% { border-color: rgba(34, 211, 238, 0.9); }
+  33% { border-color: rgba(139, 92, 246, 0.9); }
+  66% { border-color: rgba(236, 72, 153, 0.9); }
+}
+html[data-bs-theme="dark"] .form-select option {
+  background: #0b0b0f;
+  color: #fff;
+}
+html[data-bs-theme="dark"] .form-check-input {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+html[data-bs-theme="dark"] .form-check-input:checked {
+  background-color: #8b5cf6;
+  border-color: #22d3ee;
+}
+html[data-bs-theme="dark"] .nav-tabs {
+  --bs-nav-tabs-border-color: rgba(255, 255, 255, 0.14);
+  --bs-nav-tabs-link-active-bg: rgba(255, 255, 255, 0.08);
+  --bs-nav-tabs-link-active-color: #fff;
+  --bs-nav-tabs-link-active-border-color: rgba(255, 255, 255, 0.2);
+  --bs-nav-link-color: #b6bfcc;
+  --bs-nav-link-hover-color: #fff;
+}
+
+/* buttons: glass with a tint; outlines come from the shared rule below */
+html[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.55), rgba(34, 211, 238, 0.35));
+  border-color: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+html[data-bs-theme="dark"] .btn-primary:hover,
+html[data-bs-theme="dark"] .btn-primary:focus {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.8), rgba(34, 211, 238, 0.55));
+  border-color: rgba(255, 255, 255, 0.35);
+}
+html[data-bs-theme="dark"] .btn-outline-primary,
+html[data-bs-theme="dark"] .btn-outline-secondary,
+html[data-bs-theme="dark"] .btn-outline-light,
+html[data-bs-theme="dark"] .btn-outline-dark {
+  --bs-btn-color: #e8ecf4;
+  --bs-btn-border-color: rgba(255, 255, 255, 0.22);
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.12);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-border-color: rgba(255, 255, 255, 0.4);
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.18);
+  --bs-btn-active-color: #fff;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html[data-bs-theme="dark"] .text-muted,
+html[data-bs-theme="dark"] .text-body-secondary {
+  color: var(--actrs-text-muted) !important;
+}
+html[data-bs-theme="dark"] .text-bg-light {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
+}
+html[data-bs-theme="dark"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+html[data-bs-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 8px; }
+html[data-bs-theme="dark"] ::-webkit-scrollbar-track { background: transparent; }
+
+/* ====================================== GLOWING ANIMATED GRADIENT OUTLINES */
+.btn:not(.btn-link):not(.btn-close):not(.fx-plain),
+.actrs-card,
+.modal-content,
+.nav-pills .nav-link.active,
+.fx-toggle {
+  position: relative;
+}
+.btn:not(.btn-link):not(.btn-close):not(.fx-plain)::before,
+.actrs-card::before,
+.modal-content::before,
+.dropdown-menu::before,
+.nav-pills .nav-link.active::before,
+.fx-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fx-a), #22d3ee, #8b5cf6, #ec4899, #f59e0b, #22d3ee);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: 0.42;
+  transition: opacity 0.25s ease;
+  z-index: 1;
+}
+.btn:not(.btn-link):not(.btn-close):not(.fx-plain):hover::before,
+.btn:not(.btn-link):not(.btn-close):not(.fx-plain):focus-visible::before,
+.actrs-card:hover::before,
+.nav-pills .nav-link.active::before,
+.fx-toggle:hover::before,
+.btn-primary::before {
+  opacity: 1;
+}
+/* the main call-to-action buttons also glow all the time */
+.btn-primary:not(:disabled) {
+  box-shadow: 0 0 16px -2px rgba(139, 92, 246, 0.55);
+}
+html[data-bs-theme="dark"] .actrs-card::before { opacity: 0.3; }
+html[data-bs-theme="dark"] .actrs-card:hover::before { opacity: 0.9; }
+.btn:disabled::before, .btn.disabled::before { opacity: 0.12 !important; }
+@media print {
+  .actrs-card::before, .btn::before { display: none !important; }
+}
+
+/* ================================================================== DAY */
+/* Day mode keeps light-contrast.css; outlines just use stronger colours. */
+html[data-bs-theme="light"] .btn:not(.btn-link):not(.btn-close):not(.fx-plain)::before,
+html[data-bs-theme="light"] .actrs-card::before,
+html[data-bs-theme="light"] .fx-toggle::before {
+  background: conic-gradient(from var(--fx-a), #0891b2, #6d28d9, #be185d, #b45309, #0891b2);
+  opacity: 0.55;
+}
+html[data-bs-theme="light"] .actrs-card:hover::before { opacity: 0.95; }
+html[data-bs-theme="light"] .actrs-card { box-shadow: 0 2px 10px rgba(11, 26, 48, 0.14); }
+html[data-bs-theme="light"] .btn:not(.btn-link):hover,
+html[data-bs-theme="light"] .btn:not(.btn-link):focus-visible {
+  box-shadow: 0 6px 16px rgba(11, 26, 48, 0.22), 0 0 0 1px rgba(109, 40, 217, 0.4), 0 0 14px rgba(8, 145, 178, 0.35);
+}
+html[data-bs-theme="light"] .dropdown-menu { background: #fff; color: #0a1220; }
+html[data-bs-theme="light"] .dropdown-item { color: #0a1220; font-weight: 600; }
+html[data-bs-theme="light"] .dropdown-item:hover,
+html[data-bs-theme="light"] .dropdown-item.active { background: #e6edf7; color: #050b16; }
+html[data-bs-theme="light"] .form-control:focus,
+html[data-bs-theme="light"] .form-select:focus {
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.25);
+}
+
+/* ===================================================== MAGNETIC BUTTONS */
+/* lib/fx.ts sets --mx / --my while the pointer is near a button. The
+   individual `translate` property stacks with the hover lift (`transform`). */
+.btn:not(.btn-link):not(.btn-close),
+.fx-magnetic {
+  translate: var(--mx, 0px) var(--my, 0px);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ======================================================== VELOCITY TILT */
+.actrs-card.fx-tilt-on {
+  transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+  will-change: transform;
+}
+.actrs-card[role="button"].fx-tilt-on:hover {
+  transform: perspective(900px) translateY(-2px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+}
+
+/* =================================================== ORIGIN-AWARE MENUS */
+/* Menus grow out of the button that opened them (origin set by lib/fx.ts).
+   Uses the separate `scale` property so Bootstrap's own positioning
+   transform is left alone. */
+.dropdown-menu.fx-pop {
+  transform-origin: var(--ox, 0) var(--oy, 0);
+  animation: fxPop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes fxPop {
+  from { opacity: 0; scale: 0.55; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* ============================================================ TOGGLE SQUASH */
+.fx-toggle {
+  width: 64px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--actrs-glass-border);
+  background: var(--actrs-input-glass);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background-color 0.3s ease;
+  color: var(--actrs-text);
+}
+.fx-toggle:active { transform: scaleX(0.94) scaleY(0.96); }
+.fx-toggle:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+.fx-toggle i {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.fx-toggle-sun { left: 9px; color: #f59e0b; }
+.fx-toggle-moon { right: 9px; color: #a5b4fc; }
+.fx-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff, #cfd6e4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 12px rgba(139, 92, 246, 0.6);
+  transition: left 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.2s ease;
+  z-index: 2;
+}
+.fx-toggle.is-dark .fx-toggle-knob { left: 37px; }
+.fx-toggle:active .fx-toggle-knob { width: 32px; }
+.fx-toggle.is-dark:active .fx-toggle-knob { left: 29px; }
+.fx-toggle.squash .fx-toggle-knob { animation: fxSquash 0.5s ease; }
+@keyframes fxSquash {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.55, 0.7); }
+  62% { transform: scale(0.82, 1.18); }
+  82% { transform: scale(1.08, 0.94); }
+  100% { transform: scale(1, 1); }
+}
+html[data-bs-theme="light"] .fx-toggle { background: #e6ebf3; border-color: #5b6b80; }
+html[data-bs-theme="light"] .fx-toggle-knob { background: linear-gradient(135deg, #fff, #dfe6f1); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+html[data-bs-theme="light"] .fx-toggle-moon { color: #4338ca; }
+
+/* floating copy for pages with no top bar (home, sign in, register) */
+.theme-fab-squash {
+  position: fixed;
+  right: 12px;
+  top: 12px;
+  z-index: 3000;
+}
+body:has(.capture-shell) .theme-fab-squash { display: none; }
+@media print { .theme-fab-squash { display: none !important; } }
+
+/* ====================================================== REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  html, .actrs-topbar::after, .form-control:focus, .form-select:focus { animation: none !important; }
+  .dropdown-menu.fx-pop { animation: none !important; }
+  .fx-toggle.squash .fx-toggle-knob { animation: none !important; }
+  .fx-toggle-knob, .fx-search { transition: none !important; }
+  .btn, .fx-magnetic { translate: none !important; }
+  .actrs-card.fx-tilt-on { transform: none !important; }
+}
+
+/* ================================================== CAPTURE-SPECIFIC */
+/* phones: only the busiest buttons/tabs keep a spinning outline (battery);
+   everything else shows the same gradient outline, held still. */
+@media (pointer: coarse) {
+  html { animation: none; }
+  .btn-primary::before,
+  .capture-tab-active::before { animation: fxSpin 9s linear infinite; }
+}
+.capture-tab-active, .capture-tile, .capture-surface { position: relative; }
+.capture-tab-active::before,
+.capture-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fx-a), #22d3ee, #8b5cf6, #ec4899, #f59e0b, #22d3ee);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: 0.5;
+}
+.capture-tile:hover::before, .capture-tile:active::before { opacity: 1; }
+.capture-tab-active::before { border-radius: 14px; opacity: 0.9; }
+
+html[data-bs-theme="dark"] .capture-tile,
+html[data-bs-theme="dark"] .capture-surface {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
+  border-color: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+html[data-bs-theme="dark"] .capture-tile { color: #e8ecf4 !important; }
+html[data-bs-theme="dark"] .capture-tabbar { background: rgba(6, 6, 8, 0.8); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.7); }
+html[data-bs-theme="dark"] .capture-tab { color: #8a94a8; border-top-color: transparent; }
+html[data-bs-theme="dark"] .capture-tab-active { color: #22d3ee !important; border-top-color: transparent; text-shadow: 0 0 12px rgba(34, 211, 238, 0.7); }
+html[data-bs-theme="dark"] .capture-status-online {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.28), rgba(139, 92, 246, 0.32));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+html[data-bs-theme="dark"] .capture-status-offline {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.5), rgba(236, 72, 153, 0.4));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+html[data-bs-theme="dark"] .capture-orbs { opacity: 0.55; }
+html[data-bs-theme="dark"] .capture-progress-fill { background: linear-gradient(90deg, #22d3ee, #8b5cf6); }
+html[data-bs-theme="dark"] .capture-progress-track { background: rgba(255, 255, 255, 0.12); }
+html[data-bs-theme="dark"] .capture-avatar { box-shadow: 0 0 16px rgba(139, 92, 246, 0.6); }
+.capture-avatar { background: linear-gradient(135deg, #22d3ee, #8b5cf6 55%, #ec4899); }
+
+/* day mode on a phone: dark tab text on white, readable */
+html[data-bs-theme="light"] .capture-tab-active::before { background: conic-gradient(from var(--fx-a), #0891b2, #6d28d9, #be185d, #0891b2); }
+html[data-bs-theme="light"] .capture-tile::before { background: conic-gradient(from var(--fx-a), #0891b2, #6d28d9, #be185d, #b45309, #0891b2); }
