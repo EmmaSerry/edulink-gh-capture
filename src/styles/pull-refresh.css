@@ -1,0 +1,9 @@
+.capture-ptr { overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.capture-ptr-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  background: rgba(255, 255, 255, 0.1); color: var(--actrs-text);
+  border: 1px solid var(--actrs-glass-border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+html[data-bs-theme="light"] .capture-ptr-badge { background: #fff; color: #0a1220; border-color: #5b6b80; }
+.capture-ptr-host { overscroll-behavior-y: contain; }

@@ -8,6 +8,7 @@ import { SyncEngine } from "@/services/SyncEngine";
 import { MockCaptureService, onMockChange } from "@/services/MockCaptureService";
 import { AttendanceCaptureService, onAttendanceChange } from "@/services/AttendanceCaptureService";
 import { getLastLookupSyncAt, captureDb } from "@/lib/offlineDb";
+import { UpdateAppButton } from "@/components/UpdateAppButton";
 import { CaptureCountUp } from "@/components/CaptureCountUp";
 import { IconPersonPlus, IconClipboardCheck, IconNotebook, IconCash, IconChart, IconSync } from "@/components/CaptureIcons";
 
@@ -102,6 +103,10 @@ export function CaptureHome() {
           {refreshing ? "Refreshing…" : "Refresh reference data"}
         </button>
         {!online && <p className="text-muted small mt-2 mb-0">Connect to the internet to refresh reference data.</p>}
+        <div className="mt-2">
+          <UpdateAppButton />
+        </div>
+        <p className="text-muted small mt-1 mb-0">Tip: drag the page down from the top to update too.</p>
       </div>
 
       <div className="actrs-card p-3 mb-3">

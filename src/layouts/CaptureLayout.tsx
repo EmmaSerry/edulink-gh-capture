@@ -8,6 +8,9 @@ import { useOutboxStatus } from "@/hooks/useOutboxStatus";
 import { SyncEngine } from "@/services/SyncEngine";
 import { TrainingModeBanner } from "@/components/TrainingModeBanner";
 import { CaptureBackdrop } from "@/components/CaptureBackdrop";
+import { PullToRefresh } from "@/components/PullToRefresh";
+import { UpdateAppButton } from "@/components/UpdateAppButton";
+import "@/styles/pull-refresh.css";
 import {
   IconHome,
   IconPersonPlus,
@@ -125,16 +128,17 @@ export function CaptureLayout() {
         </span>
       </header>
 
-      <main className="flex-grow-1 overflow-auto p-3">
+      <PullToRefresh>
         <div key={location.pathname} className="capture-page">
           <Outlet />
         </div>
-      </main>
+      </PullToRefresh>
 
       <div className="capture-hide-on-keyboard d-flex align-items-center justify-content-center gap-3 py-1 border-top capture-surface">
         <button className="btn btn-link btn-sm text-muted text-decoration-none" onClick={signOut}>
           {profile?.full_name ?? "Signed in"} · Sign out
         </button>
+        <UpdateAppButton className="btn btn-sm btn-link text-muted text-decoration-none p-0" compact />
         <ThemeToggle />
       </div>
       <nav className="d-flex capture-surface border-top capture-tabbar">
